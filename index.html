@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ashPad</title>
+  <link rel="icon" href="./assets/ashpad-icon.svg" type="image/svg+xml">
+  <script>
+    // Paint the saved theme's UI colours before CSS loads (no flash).
+    try {
+      var ui = JSON.parse(localStorage.getItem('ashpadUI') || 'null');
+      if (ui) { for (var k in ui) document.documentElement.style.setProperty(k, ui[k]); }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="./src/ashpad.css">
+</head>
+<body>
+  <header class="bar titlebar" data-tauri-drag-region>
+    <div class="pop-wrap">
+      <button id="menuBtn" class="icon-btn" type="button" title="Menu" aria-label="Menu" aria-haspopup="menu" aria-expanded="false">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h10M3 11.5h10"/></svg>
+      </button>
+      <div id="menu" class="pop menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-cmd="new">New<kbd>Ctrl+N</kbd></button>
+        <button type="button" role="menuitem" data-cmd="open">Open File…<kbd>Ctrl+O</kbd></button>
+        <button type="button" role="menuitem" data-cmd="folder">Open Folder…<kbd>Ctrl+K Ctrl+O</kbd></button>
+        <button type="button" role="menuitem" data-cmd="save">Save<kbd>Ctrl+S</kbd></button>
+        <button type="button" role="menuitem" data-cmd="saveas">Save As…<kbd>Ctrl+Shift+S</kbd></button>
+        <hr>
+        <button type="button" role="menuitem" data-cmd="find">Find<kbd>Ctrl+F</kbd></button>
+        <button type="button" role="menuitem" data-cmd="replace">Replace<kbd>Ctrl+H</kbd></button>
+        <button type="button" role="menuitem" data-cmd="goto">Go to Line<kbd>Ctrl+G</kbd></button>
+        <button type="button" role="menuitem" data-cmd="format">Format Document<kbd>Shift+Alt+F</kbd></button>
+        <hr>
+        <button type="button" role="menuitem" data-cmd="explorer">Toggle Explorer<kbd>Ctrl+B</kbd></button>
+        <button type="button" role="menuitem" data-cmd="wrap">Toggle Word Wrap<kbd>Alt+Z</kbd></button>
+        <button type="button" role="menuitem" data-cmd="zoomin">Zoom In<kbd>Ctrl+=</kbd></button>
+        <button type="button" role="menuitem" data-cmd="zoomout">Zoom Out<kbd>Ctrl+-</kbd></button>
+        <button type="button" role="menuitem" data-cmd="zoomreset">Reset Zoom<kbd>Ctrl+0</kbd></button>
+        <hr>
+        <button type="button" role="menuitem" data-cmd="settings">Settings<kbd>Ctrl+,</kbd></button>
+        <button type="button" role="menuitem" data-cmd="close">Close Tab<kbd>Ctrl+W</kbd></button>
+      </div>
+      <div id="settings" class="pop settings" role="dialog" aria-label="Settings" hidden>
+        <div class="set-head">Settings</div>
+
+        <label class="row"><span>Theme</span><select id="setTheme"></select></label>
+        <label class="row" id="blackRow"><span>Pitch black background</span><input type="checkbox" data-pref="black"></label>
+        <label class="row"><span>Font size</span><input id="setFont" type="number" min="8" max="40" step="1"></label>
+        <label class="row"><span>Tab size</span>
+          <select id="setTab"><option value="2">2</option><option value="4">4</option><option value="8">8</option></select>
+        </label>
+
+        <div class="set-group">Editing</div>
+        <label class="row"><span>Suggestions while typing</span><input type="checkbox" data-pref="suggest"></label>
+        <label class="row"><span>Parameter hints</span><input type="checkbox" data-pref="paramHints"></label>
+        <label class="row"><span>Hover info</span><input type="checkbox" data-pref="hover"></label>
+        <label class="row"><span>Error checking (JS/TS/JSON/CSS)</span><input type="checkbox" data-pref="diagnostics"></label>
+        <label class="row"><span>Auto-close brackets &amp; quotes</span><input type="checkbox" data-pref="autoClose"></label>
+        <label class="row"><span>Format on paste</span><input type="checkbox" data-pref="formatPaste"></label>
+
+        <div class="set-group">View</div>
+        <label class="row"><span>Minimap</span><input type="checkbox" data-pref="mini"></label>
+        <label class="row"><span>Sticky scroll</span><input type="checkbox" data-pref="sticky"></label>
+        <label class="row"><span>Line numbers</span><input type="checkbox" data-pref="lineNumbers"></label>
+        <label class="row"><span>Word wrap</span><input type="checkbox" data-pref="wrap"></label>
+        <label class="row"><span>Code folding</span><input type="checkbox" data-pref="folding"></label>
+        <label class="row"><span>Bracket pair colours</span><input type="checkbox" data-pref="bracketColors"></label>
+        <label class="row"><span>Indent guides</span><input type="checkbox" data-pref="indentGuides"></label>
+        <label class="row"><span>Show whitespace</span><input type="checkbox" data-pref="whitespace"></label>
+
+        <button id="resetPrefs" class="link-btn" type="button">Reset to defaults</button>
+      </div>
+    </div>
+
+    <button id="explorerBtn" class="icon-btn" type="button" title="Explorer (Ctrl+B)" aria-label="Toggle Explorer" aria-pressed="false">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.8 4.2c0-.7.5-1.2 1.2-1.2h3.2l1.5 1.6H13c.7 0 1.2.5 1.2 1.2v6c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2Z"/></svg>
+    </button>
+
+    <div class="title" id="winTitle" data-tauri-drag-region>ashPad</div>
+    <button id="themeBtn" class="icon-btn" type="button" title="Switch light / dark" aria-label="Switch light or dark theme">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11a5.5 5.5 0 0 0 0-11Z" fill="currentColor"/></svg>
+    </button>
+    <div id="winCtl" class="win-ctl" hidden>
+      <button id="winMin" type="button" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9"/></svg></button>
+      <button id="winMax" type="button" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1"/></svg></button>
+      <button id="winClose" class="close" type="button" title="Close" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
+  </header>
+
+  <div class="body">
+    <aside id="explorer" class="explorer" aria-label="Explorer" hidden>
+      <div class="ex-head">
+        <span id="exTitle" class="ex-title">No folder</span>
+        <button id="exOpen" class="icon-btn small" type="button" title="Open Folder" aria-label="Open Folder">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.8 4.2c0-.7.5-1.2 1.2-1.2h3.2l1.5 1.6H13c.7 0 1.2.5 1.2 1.2v6c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2Z"/></svg>
+        </button>
+        <button id="exRefresh" class="icon-btn small" type="button" title="Refresh" aria-label="Refresh">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v2.5h-2.5"/></svg>
+        </button>
+      </div>
+      <div id="tree" class="tree" role="tree">
+        <button id="exEmpty" class="link-btn" type="button">Open Folder…</button>
+      </div>
+    </aside>
+    <section class="pane">
+      <div class="tabbar">
+        <div id="tabs" class="tabs" role="tablist" aria-label="Open files"></div>
+        <button id="newBtn" class="icon-btn" type="button" title="New file (Ctrl+N)" aria-label="New file">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+        </button>
+      </div>
+      <main id="editor" class="editor"><div class="loading">Loading editor…</div></main>
+    </section>
+  </div>
+
+  <footer class="status">
+    <span id="pos">Ln 1, Col 1</span>
+    <span id="sel"></span>
+    <span class="spacer"></span>
+    <span id="indent">Spaces: 4</span>
+    <span id="eol">LF</span>
+    <span>UTF-8</span>
+    <select id="lang" title="Language" aria-label="Language"></select>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <input id="fileInput" type="file" multiple hidden>
+
+  <script src="./vendor/monaco/vs/loader.js"></script>
+  <script src="./src/ashpad.js"></script>
+</body>
+</html>
